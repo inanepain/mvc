@@ -1,0 +1,19 @@
+= Changelog: inanepain/mvc
+:author: Philip Michael Raab
+:email: <philip@cathedral.co.za>
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+:copyright: Unlicense
+:description: MVC building blocks: controller, events and base web and console applications.
+:keywords: inane, library, mvc, controller, events, application, web, console
+:experimental:
+:icons: font
+:source-highlighter: highlight.js
+:sectnums!:
+:toc: auto
+:sectanchors:
+
+== History
+
+// include::./release/0.0.0.adoc[leveloffset=+2]
+include::./release/0.1.0.adoc[leveloffset=+2]

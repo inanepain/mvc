@@ -1,0 +1,7 @@
+= Applications
+
+`AbstractApplication`:: Holds the config and `ServiceManager`. Provides `bootstrap()`, `bootstrapObject()` and the `configureServices()`, `configureSession()` and `configureRouter()` hooks. `run()` is abstract and the constructor is protected.
+`AbstractWeb`:: Sets up the event dispatcher (`addEventListener()`, `addEventListenerObject()`), then runs `routing()`, `rendering()` and `responding()` with default handlers and a view manager.
+`AbstractConsole`:: Sets up the console router (`configureRouterConsole()`). `run()` returns `bool|int`.
+`WebContext`:: `RequestContext` implementation backed by an `AbstractWeb`.
+`RequestContext`:: Interface giving controllers access to the request state.

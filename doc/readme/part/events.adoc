@@ -1,0 +1,10 @@
+= Events
+
+All events extend `MvcEvent`, which extends `Inane\Event\StoppableEvent`, and carry readonly payloads. They are dispatched through `Inane\Event\EventDispatcher`.
+
+* `RoutingEvent`
+* `RequestProcessingEvent`
+* `RenderingEvent`
+* `ResponseEvent`
+
+The `Phase` enum names the lifecycle phases.

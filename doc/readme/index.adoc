@@ -1,0 +1,36 @@
+= inanepain/mvc image:./icon.png[title=inanepain/mvc,25]
+// tag::tagConfig[]
+:author: Philip Michael Raab
+:email: <philip@cathedral.co.za>
+:description: MVC building blocks: controller, events and base web and console applications.
+:keywords: mvc, controller, events, application
+:homepage: https://github.com/inanepain/mvc
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+:copyright: Unlicense
+:experimental:
+:hide-uri-scheme:
+:icons: font
+:source-highlighter: highlight.js
+:toc: auto
+:sectanchors:
+:idprefix: topic-
+:idseparator: -
+:pkg-vendor: inanepain
+:pkg-name: mvc
+:pkg-id: {pkg-vendor}/{pkg-name}
+// end::tagConfig[]
+
+== image:./icon.png[title={pkg-id},25] {pkg-id}
+
+{description}
+
+include::./part/install.adoc[leveloffset=+1]
+
+include::./part/controller.adoc[leveloffset=+1]
+
+include::./part/events.adoc[leveloffset=+1]
+
+include::./part/applications.adoc[leveloffset=+1]
+
+include::./part/usage.adoc[leveloffset=+1]
