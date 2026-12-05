@@ -1,0 +1,8 @@
+= 0.1.0 (2026 Dec 05)
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+
+* Library scaffolded.
+* *new*: `AbstractController`, `RequestAwareAttribute` and `RequestContext`.
+* *new*: `MvcEvent` base, `Phase` enum and the routing, request processing, rendering and response events.
+* *new*: `AbstractApplication`, `AbstractWeb`, `AbstractConsole` and `WebContext`.

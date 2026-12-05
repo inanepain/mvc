@@ -1,0 +1,7 @@
+= AbstractController
+
+Base class for controllers. It reads per-request state (route match, request, response, service manager and view manager) through a `RequestContext`, and calls `initialise()` from the constructor.
+
+* `viewManager()` returns the `Inane\View\ViewManager`.
+* `render()` renders a view model.
+* `RequestAwareAttribute` marks a controller as request aware.

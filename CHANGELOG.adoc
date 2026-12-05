@@ -1,5 +1,30 @@
-= Changelog
+= Changelog: inanepain/mvc
+:author: Philip Michael Raab
+:email: <philip@cathedral.co.za>
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+:copyright: Unlicense
+:description: MVC building blocks: controller, events and base web and console applications.
+:keywords: inane, library, mvc, controller, events, application, web, console
+:experimental:
+:icons: font
+:source-highlighter: highlight.js
+:sectnums!:
+:toc: auto
+:sectanchors:
 
-== 0.1.0
+== History
 
-* Initial release.
+// include::./release/0.0.0.adoc[leveloffset=+2]
+:leveloffset: +2
+
+= 0.1.0 (2026 Dec 05)
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+
+* Library scaffolded.
+* *new*: `AbstractController`, `RequestAwareAttribute` and `RequestContext`.
+* *new*: `MvcEvent` base, `Phase` enum and the routing, request processing, rendering and response events.
+* *new*: `AbstractApplication`, `AbstractWeb`, `AbstractConsole` and `WebContext`.
+
+:leveloffset!:

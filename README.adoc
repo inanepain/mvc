@@ -1,9 +1,99 @@
-= Inane Mvc
+= inanepain/mvc image:./icon.png[title=inanepain/mvc,25]
+// tag::tagConfig[]
+:author: Philip Michael Raab
+:email: <philip@cathedral.co.za>
+:description: MVC building blocks: controller, events and base web and console applications.
+:keywords: mvc, controller, events, application
+:homepage: https://github.com/inanepain/mvc
+:revnumber: 0.1.0
+:revdate: 2026-12-05
+:copyright: Unlicense
+:experimental:
+:hide-uri-scheme:
 :icons: font
+:source-highlighter: highlight.js
+:toc: auto
+:sectanchors:
+:idprefix: topic-
+:idseparator: -
+:pkg-vendor: inanepain
+:pkg-name: mvc
+:pkg-id: {pkg-vendor}/{pkg-name}
+// end::tagConfig[]
 
-MVC base classes (controller, events, web and console applications) for the Inane framework.
+== image:./icon.png[title={pkg-id},25] {pkg-id}
 
-== Install
+{description}
 
-[source,bash]
-composer require inanepain/mvc
+:leveloffset: +1
+
+= Install
+
+[source,shell,subs=attributes+]
+----
+composer require {pkg-id}
+----
+
+:leveloffset!:
+
+:leveloffset: +1
+
+= AbstractController
+
+Base class for controllers. It reads per-request state (route match, request, response, service manager and view manager) through a `RequestContext`, and calls `initialise()` from the constructor.
+
+* `viewManager()` returns the `Inane\View\ViewManager`.
+* `render()` renders a view model.
+* `RequestAwareAttribute` marks a controller as request aware.
+
+:leveloffset!:
+
+:leveloffset: +1
+
+= Events
+
+All events extend `MvcEvent`, which extends `Inane\Event\StoppableEvent`, and carry readonly payloads. They are dispatched through `Inane\Event\EventDispatcher`.
+
+* `RoutingEvent`
+* `RequestProcessingEvent`
+* `RenderingEvent`
+* `ResponseEvent`
+
+The `Phase` enum names the lifecycle phases.
+
+:leveloffset!:
+
+:leveloffset: +1
+
+= Applications
+
+`AbstractApplication`:: Holds the config and `ServiceManager`. Provides `bootstrap()`, `bootstrapObject()` and the `configureServices()`, `configureSession()` and `configureRouter()` hooks. `run()` is abstract and the constructor is protected.
+`AbstractWeb`:: Sets up the event dispatcher (`addEventListener()`, `addEventListenerObject()`), then runs `routing()`, `rendering()` and `responding()` with default handlers and a view manager.
+`AbstractConsole`:: Sets up the console router (`configureRouterConsole()`). `run()` returns `bool|int`.
+`WebContext`:: `RequestContext` implementation backed by an `AbstractWeb`.
+`RequestContext`:: Interface giving controllers access to the request state.
+
+:leveloffset!:
+
+:leveloffset: +1
+
+= Usage
+
+Extend a base class, keep the singleton accessor in your class, and override the hooks you need.
+
+[source,php]
+----
+class Web extends AbstractWeb {
+    private static Web $instance;
+
+    public static function instance(): self {
+        return self::$instance ??= new Web(Config::fromConfigFile());
+    }
+
+    protected function configureServices(): void {
+        AbstractTable::$db = $this->serviceManager->get(Adapter::class);
+    }
+}
+----
+
+:leveloffset!:

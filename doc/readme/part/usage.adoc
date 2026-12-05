@@ -1,0 +1,18 @@
+= Usage
+
+Extend a base class, keep the singleton accessor in your class, and override the hooks you need.
+
+[source,php]
+----
+class Web extends AbstractWeb {
+    private static Web $instance;
+
+    public static function instance(): self {
+        return self::$instance ??= new Web(Config::fromConfigFile());
+    }
+
+    protected function configureServices(): void {
+        AbstractTable::$db = $this->serviceManager->get(Adapter::class);
+    }
+}
+----
