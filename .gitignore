@@ -1,0 +1,5 @@
+vendor
+doc/code
+doc/api
+*.bak
+*.cache

@@ -1,0 +1,9 @@
+inanepain/mvc:
+	MVC base classes.
+	- git-attributes
+	- Application: add AbstractApplication, AbstractWeb, AbstractConsole.
+	View review (lib/inanepain/view):
+	- ViewManager::renderer is nullable, so createView() depends on ViewFactory handling null. @view
+	- ViewManager uses ConfigAwareTrait but never reads config. @view
+	- ViewManager has no interface, so controllers cannot swap it in tests. @view
+	- SiteView (app side) wraps ViewManager instead of extending it; consider a layout-aware ViewManager. @view

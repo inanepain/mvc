@@ -1,0 +1,9 @@
+= Inane Mvc
+:icons: font
+
+MVC base classes (controller, events, web and console applications) for the Inane framework.
+
+== Install
+
+[source,bash]
+composer require inanepain/mvc
