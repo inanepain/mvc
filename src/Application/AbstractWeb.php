@@ -34,23 +34,47 @@ use function is_null;
  * Core of an MVC web application: events, routing, rendering and responding.
  */
 abstract class AbstractWeb extends AbstractApplication {
+    /**
+     * Router matching requests to routes.
+     */
     protected(set) Router $router;
 
+    /**
+     * Route matched for the current request.
+     */
     protected(set) ?RouteMatch $routeMatch = null;
 
+    /**
+     * The incoming HTTP request.
+     */
     protected(set) Request $request;
 
+    /**
+     * The HTTP response, created from the request on first access.
+     */
     protected(set) Response $response {
         get => $this->response ??= $this->request->getResponse();
         set => $this->response = $value;
     }
 
+    /**
+     * Client used to send responses.
+     */
     protected(set) HttpClient $httpClient;
 
+    /**
+     * Renders view models.
+     */
     protected ViewManager $viewManager;
 
+    /**
+     * Holds the registered event listeners.
+     */
     protected PrioritisedListenerProvider $eventProvider;
 
+    /**
+     * Dispatches the lifecycle events.
+     */
     protected EventDispatcher $eventDispatcher;
 
     /**
@@ -67,6 +91,7 @@ abstract class AbstractWeb extends AbstractApplication {
         $this->request = new Request();
         $this->viewManager = $this->createViewManager();
         $this->httpClient = new HttpClient();
+        // Controllers resolve their request state through this service.
         $this->serviceManager->register(RequestContext::class, fn(): RequestContext => new WebContext($this));
         $this->configureEvents();
     }
@@ -74,7 +99,7 @@ abstract class AbstractWeb extends AbstractApplication {
     /**
      * Creates the view manager.
      *
-     * @return ViewManager
+     * @return ViewManager The new view manager.
      *
      * @throws Throwable If the view configuration is missing.
      */
@@ -85,7 +110,7 @@ abstract class AbstractWeb extends AbstractApplication {
     /**
      * View manager used to render view models.
      *
-     * @return ViewManager
+     * @return ViewManager The view manager of the application.
      */
     public function viewManager(): ViewManager {
         return $this->viewManager;
@@ -160,6 +185,7 @@ abstract class AbstractWeb extends AbstractApplication {
         $this->routeMatch = $this->router->match($this->request);
 
         if (is_null($this->routeMatch)) {
+            // Send a 404 that refreshes to the home page after a short delay.
             $this->router->url('home');
             $response = $this->request->getResponse('Unmatched route', status: HttpStatus::NotFound, headers: ['Refresh' => ['5; url=' . $this->router->url('home')]]);
             $this->httpClient->send($response);
@@ -177,6 +203,7 @@ abstract class AbstractWeb extends AbstractApplication {
      * @throws Throwable If controller execution or template rendering fails.
      */
     protected function rendering(): void {
+        // Instantiate the controller and apply its configuration.
         $controller = new $this->routeMatch->class();
         $this->bootstrapObject($controller);
 
@@ -188,6 +215,7 @@ abstract class AbstractWeb extends AbstractApplication {
             return;
         }
 
+        // Arrays become HTML models; anything else must already be a model.
         $model = is_array($modelOrArray) ? new HtmlModel($modelOrArray) : $modelOrArray;
         if (!$model instanceof ViewModelInterface) throw new RuntimeException('Web controllers must return a view model, array or response.');
 
@@ -227,12 +255,14 @@ abstract class AbstractWeb extends AbstractApplication {
      */
     protected function handleRoutingEvent(RoutingEvent $event): void {
         $this->request = $event->request;
+        // A listener may already have supplied the route.
         if ($event->routeMatch !== null) {
             $this->routeMatch = $event->routeMatch;
 
             return;
         }
 
+        // Pass the matched route on to later listeners.
         $this->routing();
         $event->setRouteMatch($this->routeMatch);
     }
@@ -247,6 +277,7 @@ abstract class AbstractWeb extends AbstractApplication {
      * @throws Throwable If controller initialisation, execution or rendering fails.
      */
     protected function handleRenderingEvent(RenderingEvent $event): void {
+        // A listener may already have supplied the response.
         if ($event->response !== null) {
             $this->response = $event->response;
 
@@ -280,17 +311,19 @@ abstract class AbstractWeb extends AbstractApplication {
     /**
      * Runs the application
      *
-     * @return null
+     * @return null Always null; sending the response ends the request.
      *
      * @throws RuntimeException
      * @throws InvalidRouteException
      * @throws Throwable
      */
     public function run(): mixed {
+        // Request processing: listeners may replace the request.
         $requestEvent = new RequestProcessingEvent($this->request);
         $this->eventDispatcher->dispatch($requestEvent);
         $this->request = $requestEvent->request;
 
+        // Routing: a route must be matched.
         $routingEvent = new RoutingEvent($this->request);
         $this->eventDispatcher->dispatch($routingEvent);
         if ($routingEvent->routeMatch === null) {
@@ -299,6 +332,7 @@ abstract class AbstractWeb extends AbstractApplication {
         }
         $this->routeMatch = $routingEvent->routeMatch;
 
+        // Rendering: a response must be produced.
         $renderingEvent = new RenderingEvent($this->request, $this->routeMatch);
         $this->eventDispatcher->dispatch($renderingEvent);
         if ($renderingEvent->response === null) {
@@ -306,6 +340,7 @@ abstract class AbstractWeb extends AbstractApplication {
         }
         $this->response = $renderingEvent->response;
 
+        // Response: the built-in handler sends it.
         $responseEvent = new ResponseEvent($this->response);
         $this->eventDispatcher->dispatch($responseEvent);
         if (!$responseEvent->isHandled()) {

@@ -15,14 +15,21 @@ use Throwable;
  * Core of an MVC console application: console router and command discovery.
  */
 abstract class AbstractConsole extends AbstractApplication {
+    /**
+     * Router dispatching console commands.
+     */
     protected ConsoleRouter $router;
 
+    /**
+     * Whether the application runs in a CLI environment.
+     */
     private(set) bool $isConsole = false;
 
     /**
      * @inheritDoc
      */
     protected function bootstrap(): void {
+        // Detect the environment before the dumper is configured.
         $this->isConsole = Cli::isCli();
 
         parent::bootstrap();
@@ -34,6 +41,7 @@ abstract class AbstractConsole extends AbstractApplication {
     protected function configureDumper(): void {
         parent::configureDumper();
 
+        // Never buffer dumps on the command line.
         Dumper::$bufferOutput = $this->isConsole ? false : ($this->config?->dumper?->bufferOutput ?? true);
     }
 
@@ -56,6 +64,7 @@ abstract class AbstractConsole extends AbstractApplication {
     protected function configureRouterConsole(): void {
         global $argv;
 
+        // Point command discovery at the application base path.
         $routerConfig = $this->configManager->getConfig(ConsoleRouter::class)
             ->modify([
                 'arguments' => $argv,
