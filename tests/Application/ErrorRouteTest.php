@@ -99,7 +99,7 @@ final class ErrorRouteTest extends TestCase {
     public function testRedirect(HttpStatus $status): void {
         $response = $this->app(['home' => 'start', 'onError' => 'redirect'])->error($status);
 
-        self::assertSame(302, $response->getStatusCode());
+        self::assertSame(303, $response->getStatusCode());
         self::assertSame('/start', $response->getHeaderLine('Location'));
         self::assertFalse($response->hasHeader('Refresh'));
     }
@@ -115,8 +115,26 @@ final class ErrorRouteTest extends TestCase {
         self::assertSame(403, $response->getStatusCode());
         self::assertFalse($response->hasHeader('Location'));
 
-        // Other methods are redirected, the following GET differs.
-        self::assertSame(302, $this->app(['onError' => 'redirect'], '/', 'POST')->error(HttpStatus::NotFound)->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsafeMethods(): array {
+        return ['post' => ['POST'], 'put' => ['PUT'], 'patch' => ['PATCH'], 'delete' => ['DELETE']];
+    }
+
+    /**
+     * Other methods are redirected with a 303, so the client follows with a GET.
+     *
+     * @throws Throwable
+     */
+    #[DataProvider('unsafeMethods')]
+    public function testRedirectChangesMethodToGet(string $method): void {
+        $response = $this->app(['onError' => 'redirect'], '/', $method)->error(HttpStatus::NotFound);
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/', $response->getHeaderLine('Location'));
     }
 
     /**

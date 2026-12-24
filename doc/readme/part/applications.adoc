@@ -20,7 +20,7 @@ The `router` config section names the home route and sets how unmatched (`404`) 
 ----
 
 `refresh`:: Keeps the error status and refreshes to the home route after 5 seconds. This is the default.
-`redirect`:: Sends a `302 Found` to the home route. A GET of the home URL itself keeps the error status to avoid a loop.
+`redirect`:: Sends a `303 See Other` to the home route. A GET of the home URL itself keeps the error status to avoid a loop.
 
 `homeUrl()` returns the URL of the home route. That route must not require parameters and, with access control, should be allowed for every role.
 

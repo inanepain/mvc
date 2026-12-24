@@ -217,7 +217,7 @@ abstract class AbstractWeb extends AbstractApplication {
             Dumper::$enabled = false;
             $headers['Refresh'] = [self::ERROR_REFRESH_DELAY . '; url=' . $home];
         } elseif ($this->request->getHttpMethod() !== HttpMethod::Get || rtrim($this->request->getUri()->getPath(), '/') !== rtrim($home, '/')) {
-            $status = HttpStatus::Found;
+            $status = HttpStatus::SeeOther;
             $headers['Location'] = $home;
         }
 
