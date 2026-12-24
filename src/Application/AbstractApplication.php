@@ -20,7 +20,7 @@ use function getcwd;
 
 /**
  * Core of an MVC application: configuration, services and bootstrapping.
- * 
+ *
  * @version $Version$
  */
 abstract class AbstractApplication {
@@ -42,7 +42,7 @@ abstract class AbstractApplication {
     protected(set) ServiceManager $serviceManager;
 
     /**
-     * Working directory the application started in.
+     * A working directory the application started in.
      */
     protected Path $base;
 
