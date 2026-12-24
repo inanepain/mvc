@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Inane\Mvc\Application;
 
 use Inane\Acl\Acl;
+use Inane\Dumper\Dumper;
 use Inane\Event\EventDispatcher;
 use Inane\Event\Provider\PrioritisedListenerProvider;
 use Inane\Http\Client as HttpClient;
+use Inane\Http\HttpMethod;
 use Inane\Http\HttpStatus;
 use Inane\Http\Request;
 use Inane\Http\Response;
+use Inane\Mvc\ErrorAction;
 use Inane\Mvc\Event\RenderingEvent;
 use Inane\Mvc\Event\RequestProcessingEvent;
 use Inane\Mvc\Event\ResponseEvent;
@@ -27,9 +30,11 @@ use Inane\View\Renderer\PhpRenderer;
 use Inane\View\ViewManager;
 use InvalidArgumentException;
 use Throwable;
+use ValueError;
 
 use function is_array;
 use function is_null;
+use function rtrim;
 
 /**
  * Core of an MVC web application: events, routing, rendering and responding.
@@ -96,6 +101,11 @@ abstract class AbstractWeb extends AbstractApplication {
     protected const string ACL_PRIVILEGE = 'access';
 
     /**
+     * Seconds before an error response refreshes to the home route.
+     */
+    protected const int ERROR_REFRESH_DELAY = 5;
+
+    /**
      * @inheritDoc
      */
     protected function bootstrap(): void {
@@ -150,6 +160,69 @@ abstract class AbstractWeb extends AbstractApplication {
         return $this->acl->hasRole($role)
             && $this->acl->hasResource($route)
             && $this->acl->isAllowed($role, $route, static::ACL_PRIVILEGE);
+    }
+
+    /**
+     * Name of the home route, also the target of error responses.
+     *
+     * @return string
+     *
+     * @throws Throwable If the configuration cannot be read.
+     */
+    protected function homeRoute(): string {
+        return $this->config->router?->home ?? 'home';
+    }
+
+    /**
+     * URL of the home route.
+     *
+     * @return string
+     *
+     * @throws Throwable If the home route is unknown or requires parameters.
+     */
+    public function homeUrl(): string {
+        return $this->router->url($this->homeRoute());
+    }
+
+    /**
+     * How routing and access errors are answered.
+     *
+     * @return ErrorAction
+     *
+     * @throws ValueError If the configured action is unknown.
+     * @throws Throwable If the configuration cannot be read.
+     */
+    protected function errorAction(): ErrorAction {
+        return ErrorAction::from($this->config->router?->onError ?? ErrorAction::Refresh->value);
+    }
+
+    /**
+     * Builds the response for a routing or access error.
+     *
+     * A redirect is never issued for a GET of the home URL itself, which would loop.
+     *
+     * @param HttpStatus $status  Error status.
+     * @param string     $message Response body.
+     *
+     * @return Response
+     *
+     * @throws Throwable If the home URL cannot be generated or the action is unknown.
+     */
+    protected function errorResponse(HttpStatus $status, string $message): Response {
+        $action = $this->errorAction();
+        $home = $this->homeUrl();
+        $headers = ['Content-Type' => 'text/plain; charset=UTF-8'];
+
+        if ($action === ErrorAction::Refresh) {
+            Dumper::$enabled = false;
+            $headers['Refresh'] = [self::ERROR_REFRESH_DELAY . '; url=' . $home];
+        } elseif ($this->request->getHttpMethod() !== HttpMethod::Get || rtrim($this->request->getUri()->getPath(), '/') !== rtrim($home, '/')) {
+            $status = HttpStatus::Found;
+            $headers['Location'] = $home;
+        }
+
+        // A new response, the request's one ignores headers once created.
+        return new Response($message, $status, $headers)->setRequest($this->request);
     }
 
     /**
@@ -241,31 +314,22 @@ abstract class AbstractWeb extends AbstractApplication {
         $this->routeMatch = $this->router->match($this->request);
 
         if (is_null($this->routeMatch)) {
-            // Send a 404 that refreshes to the home page after a short delay.
-            $this->router->url('home');
-            $response = $this->request->getResponse('Unmatched route', status: HttpStatus::NotFound, headers: ['Refresh' => ['5; url=' . $this->router->url('home')]]);
-            $this->httpClient->send($response);
             $status = HttpStatus::NotFound;
+            $this->httpClient->send($this->errorResponse($status, 'Unmatched route'));
             throw new InvalidRouteException($status->message(), $status->value);
         }
     }
 
     /**
-     * Sends a 403 response that refreshes to the home page after a short delay.
+     * Sends the error response for a forbidden route.
      *
      * @return never
      *
-     * @throws Throwable If the home URL cannot be generated or sending fails.
+     * @throws Throwable If the response cannot be built or sending fails.
      */
     protected function denyAccess(): never {
-        // A new response, the request's one ignores headers once created.
         $status = HttpStatus::Forbidden;
-        $response = new Response($status->message(), $status, [
-            'Content-Type' => 'text/plain; charset=UTF-8',
-            'Refresh'      => ['5; url=' . $this->router->url('home')],
-        ])->setRequest($this->request);
-
-        $this->httpClient->send($response);
+        $this->httpClient->send($this->errorResponse($status, $status->message()));
     }
 
     /**

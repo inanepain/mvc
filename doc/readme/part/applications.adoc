@@ -6,11 +6,29 @@
 `WebContext`:: `RequestContext` implementation backed by an `AbstractWeb`.
 `RequestContext`:: Interface giving controllers access to the request state.
 
+[#topic-home-and-error-route]
+== Home and error route
+
+The `router` config section names the home route and sets how unmatched (`404`) and forbidden (`403`) requests are answered. Both keys are optional.
+
+[source,php]
+----
+'router' => [
+    'home'    => 'home',    // route name
+    'onError' => 'refresh', // or 'redirect'
+],
+----
+
+`refresh`:: Keeps the error status and refreshes to the home route after 5 seconds. This is the default.
+`redirect`:: Sends a `302 Found` to the home route. A GET of the home URL itself keeps the error status to avoid a loop.
+
+`homeUrl()` returns the URL of the home route. That route must not require parameters and, with access control, should be allowed for every role.
+
 == Access control
 
 `AbstractWeb` can test each matched route against an `Inane\Acl\Acl` from `inanepain/acl`. Create it in `configureAcl()` and return the current user's role from `aclRole()` (default `guest`). Without an ACL every route is open.
 
-Route names are the resources and `access` is the privilege. Unregistered routes and unknown roles are denied with a `403 Forbidden`, override `denyAccess()` to change the response. `isRouteAllowed()` performs the same test, for example to hide menu links.
+Route names are the resources and `access` is the privilege. Unregistered routes and unknown roles are denied with a `403 Forbidden` (see <<topic-home-and-error-route>>), override `denyAccess()` to change the response. `isRouteAllowed()` performs the same test, for example to hide menu links.
 
 [source,php]
 ----

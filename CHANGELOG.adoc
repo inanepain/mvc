@@ -23,6 +23,7 @@
 :revdate: 2026-12-24
 
 * *new*: optional route access control in `AbstractWeb` using `inanepain/acl`.
+* *new*: configurable home route (`router.home`) and error action (`router.onError`) in `AbstractWeb`.
 
 :leveloffset!:
 :leveloffset: +2

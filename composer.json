@@ -54,7 +54,7 @@
         "inanepain/servicemanager": "dev-master || dev-develop",
         "inanepain/stdlib": "dev-master || dev-develop",
         "inanepain/view": "dev-master || dev-develop",
-        "php": ">=8.5"
+        "php": ">=8.6"
     },
     "require-dev": {
         "inanepain/acl": "dev-master || dev-develop"
