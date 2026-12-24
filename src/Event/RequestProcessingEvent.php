@@ -8,6 +8,8 @@ use Inane\Http\Request;
 
 /**
  * Request-processing lifecycle event.
+ *
+ * @version $Version$
  */
 final class RequestProcessingEvent extends MvcEvent {
     /**

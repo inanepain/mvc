@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Inane\Mvc\Application;
 
+use Inane\Acl\Acl;
+use Inane\Dumper\Dumper;
 use Inane\Event\EventDispatcher;
 use Inane\Event\Provider\PrioritisedListenerProvider;
 use Inane\Http\Client as HttpClient;
+use Inane\Http\HttpMethod;
 use Inane\Http\HttpStatus;
 use Inane\Http\Request;
 use Inane\Http\Response;
+use Inane\Mvc\ErrorAction;
 use Inane\Mvc\Event\RenderingEvent;
 use Inane\Mvc\Event\RequestProcessingEvent;
 use Inane\Mvc\Event\ResponseEvent;
@@ -26,37 +30,80 @@ use Inane\View\Renderer\PhpRenderer;
 use Inane\View\ViewManager;
 use InvalidArgumentException;
 use Throwable;
+use ValueError;
 
 use function is_array;
 use function is_null;
+use function rtrim;
 
 /**
  * Core of an MVC web application: events, routing, rendering and responding.
+ *
+ * @version $Version$
  */
 abstract class AbstractWeb extends AbstractApplication {
+    /**
+     * Router matching requests to routes.
+     */
     protected(set) Router $router;
 
+    /**
+     * Route matched for the current request.
+     */
     protected(set) ?RouteMatch $routeMatch = null;
 
+    /**
+     * The incoming HTTP request.
+     */
     protected(set) Request $request;
 
+    /**
+     * The HTTP response, created from the request on first access.
+     */
     protected(set) Response $response {
         get => $this->response ??= $this->request->getResponse();
         set => $this->response = $value;
     }
 
+    /**
+     * Client used to send responses.
+     */
     protected(set) HttpClient $httpClient;
 
+    /**
+     * Renders view models.
+     */
     protected ViewManager $viewManager;
 
+    /**
+     * Holds the registered event listeners.
+     */
     protected PrioritisedListenerProvider $eventProvider;
 
+    /**
+     * Dispatches the lifecycle events.
+     */
     protected EventDispatcher $eventDispatcher;
 
     /**
      * Priority placing built-in handlers after default custom listeners.
      */
     protected const int CORE_EVENT_PRIORITY = -100;
+
+    /**
+     * Access control list tested during routing, routes are open without one.
+     */
+    protected ?Acl $acl = null;
+
+    /**
+     * Privilege a role needs on a route resource.
+     */
+    protected const string ACL_PRIVILEGE = 'access';
+
+    /**
+     * Seconds before an error response refreshes to the home route.
+     */
+    protected const int ERROR_REFRESH_DELAY = 5;
 
     /**
      * @inheritDoc
@@ -67,14 +114,121 @@ abstract class AbstractWeb extends AbstractApplication {
         $this->request = new Request();
         $this->viewManager = $this->createViewManager();
         $this->httpClient = new HttpClient();
+        // Controllers resolve their request state through this service.
         $this->serviceManager->register(RequestContext::class, fn(): RequestContext => new WebContext($this));
         $this->configureEvents();
+        $this->configureAcl();
+    }
+
+    /**
+     * Hook: create the access control list.
+     *
+     * @return void
+     *
+     * @throws Throwable If the access control list cannot be created.
+     */
+    protected function configureAcl(): void {
+    }
+
+    /**
+     * Hook: role of the current user.
+     *
+     * @return string
+     *
+     * @throws Throwable If the role cannot be determined.
+     */
+    protected function aclRole(): string {
+        return 'guest';
+    }
+
+    /**
+     * Tests if the current user may access a route.
+     *
+     * Resources are route names. With an access control list, unknown routes and roles are denied.
+     *
+     * @param string $route Route name.
+     *
+     * @return bool
+     *
+     * @throws Throwable If the role cannot be determined or the privilege is unknown.
+     */
+    public function isRouteAllowed(string $route): bool {
+        if ($this->acl === null) return true;
+
+        $role = $this->aclRole();
+
+        return $this->acl->hasRole($role)
+            && $this->acl->hasResource($route)
+            && $this->acl->isAllowed($role, $route, static::ACL_PRIVILEGE);
+    }
+
+    /**
+     * Name of the home route, also the target of error responses.
+     *
+     * @return string
+     *
+     * @throws Throwable If the configuration cannot be read.
+     */
+    protected function homeRoute(): string {
+        return $this->config->router?->home ?? 'home';
+    }
+
+    /**
+     * URL of the home route.
+     *
+     * @return string
+     *
+     * @throws Throwable If the home route is unknown or requires parameters.
+     */
+    public function homeUrl(): string {
+        return $this->router->url($this->homeRoute());
+    }
+
+    /**
+     * How routing and access errors are answered.
+     *
+     * @return ErrorAction
+     *
+     * @throws ValueError If the configured action is unknown.
+     * @throws Throwable If the configuration cannot be read.
+     */
+    protected function errorAction(): ErrorAction {
+        return ErrorAction::from($this->config->router?->onError ?? ErrorAction::Refresh->value);
+    }
+
+    /**
+     * Builds the response for a routing or access error.
+     *
+     * A redirect is never issued for a GET of the home URL itself, which would loop.
+     *
+     * @param HttpStatus $status  Error status.
+     * @param string     $message Response body.
+     *
+     * @return Response
+     *
+     * @throws Throwable If the home URL cannot be generated or the action is unknown.
+     */
+    protected function errorResponse(HttpStatus $status, string $message): Response {
+        $action = $this->errorAction();
+        $home = $this->homeUrl();
+        $headers = ['Content-Type' => 'text/plain; charset=UTF-8'];
+
+        if ($action === ErrorAction::Refresh) {
+            Dumper::$enabled = false;
+            $headers['Refresh'] = [self::ERROR_REFRESH_DELAY . '; url=' . $home];
+        } elseif ($this->request->getHttpMethod() !== HttpMethod::Get || rtrim($this->request->getUri()->getPath(), '/') !== rtrim($home, '/')) {
+            $status = HttpStatus::SeeOther;
+            $headers['Location'] = $home;
+        }
+
+        // A new response, the request's one ignores headers once created.
+        return new Response($message, $status, $headers)->setRequest($this->request);
     }
 
     /**
      * Creates the view manager.
      *
-     * @return ViewManager
+     * @return ViewManager The new view manager.
      *
      * @throws Throwable If the view configuration is missing.
      */
@@ -85,7 +239,7 @@ abstract class AbstractWeb extends AbstractApplication {
     /**
      * View manager used to render view models.
      *
-     * @return ViewManager
+     * @return ViewManager The view manager of the application.
      */
     public function viewManager(): ViewManager {
         return $this->viewManager;
@@ -160,12 +314,22 @@ abstract class AbstractWeb extends AbstractApplication {
         $this->routeMatch = $this->router->match($this->request);
 
         if (is_null($this->routeMatch)) {
-            $this->router->url('home');
-            $response = $this->request->getResponse('Unmatched route', status: HttpStatus::NotFound, headers: ['Refresh' => ['5; url=' . $this->router->url('home')]]);
-            $this->httpClient->send($response);
             $status = HttpStatus::NotFound;
+            $this->httpClient->send($this->errorResponse($status, 'Unmatched route'));
             throw new InvalidRouteException($status->message(), $status->value);
         }
+    }
+
+    /**
+     * Sends the error response for a forbidden route.
+     *
+     * @return never
+     *
+     * @throws Throwable If the response cannot be built or sending fails.
+     */
+    protected function denyAccess(): never {
+        $status = HttpStatus::Forbidden;
+        $this->httpClient->send($this->errorResponse($status, $status->message()));
     }
 
     /**
@@ -177,6 +341,7 @@ abstract class AbstractWeb extends AbstractApplication {
      * @throws Throwable If controller execution or template rendering fails.
      */
     protected function rendering(): void {
+        // Instantiate the controller and apply its configuration.
         $controller = new $this->routeMatch->class();
         $this->bootstrapObject($controller);
 
@@ -188,6 +353,7 @@ abstract class AbstractWeb extends AbstractApplication {
             return;
         }
 
+        // Arrays become HTML models; anything else must already be a model.
         $model = is_array($modelOrArray) ? new HtmlModel($modelOrArray) : $modelOrArray;
         if (!$model instanceof ViewModelInterface) throw new RuntimeException('Web controllers must return a view model, array or response.');
 
@@ -217,23 +383,24 @@ abstract class AbstractWeb extends AbstractApplication {
     }
 
     /**
-     * Uses a listener-supplied route to match or performs routing.
+     * Uses a listener-supplied route or performs routing, then tests access to it.
      *
      * @param RoutingEvent $event Current routing stage.
      *
      * @return void
      *
      * @throws InvalidRouteException If no route matches the request.
+     * @throws Throwable If the access test fails.
      */
     protected function handleRoutingEvent(RoutingEvent $event): void {
         $this->request = $event->request;
-        if ($event->routeMatch !== null) {
-            $this->routeMatch = $event->routeMatch;
+        // A listener may already have supplied the route.
+        if ($event->routeMatch !== null) $this->routeMatch = $event->routeMatch;
+        else $this->routing();
 
-            return;
-        }
+        if (!$this->isRouteAllowed($this->routeMatch->route->getName())) $this->denyAccess();
 
-        $this->routing();
+        // Pass the matched route on to later listeners.
         $event->setRouteMatch($this->routeMatch);
     }
 
@@ -247,6 +414,7 @@ abstract class AbstractWeb extends AbstractApplication {
      * @throws Throwable If controller initialisation, execution or rendering fails.
      */
     protected function handleRenderingEvent(RenderingEvent $event): void {
+        // A listener may already have supplied the response.
         if ($event->response !== null) {
             $this->response = $event->response;
 
@@ -280,17 +448,19 @@ abstract class AbstractWeb extends AbstractApplication {
     /**
      * Runs the application
      *
-     * @return null
+     * @return null Always null; sending the response ends the request.
      *
      * @throws RuntimeException
      * @throws InvalidRouteException
      * @throws Throwable
      */
     public function run(): mixed {
+        // Request processing: listeners may replace the request.
         $requestEvent = new RequestProcessingEvent($this->request);
         $this->eventDispatcher->dispatch($requestEvent);
         $this->request = $requestEvent->request;
 
+        // Routing: a route must be matched.
         $routingEvent = new RoutingEvent($this->request);
         $this->eventDispatcher->dispatch($routingEvent);
         if ($routingEvent->routeMatch === null) {
@@ -299,6 +469,7 @@ abstract class AbstractWeb extends AbstractApplication {
         }
         $this->routeMatch = $routingEvent->routeMatch;
 
+        // Rendering: a response must be produced.
         $renderingEvent = new RenderingEvent($this->request, $this->routeMatch);
         $this->eventDispatcher->dispatch($renderingEvent);
         if ($renderingEvent->response === null) {
@@ -306,6 +477,7 @@ abstract class AbstractWeb extends AbstractApplication {
         }
         $this->response = $renderingEvent->response;
 
+        // Response: the built-in handler sends it.
         $responseEvent = new ResponseEvent($this->response);
         $this->eventDispatcher->dispatch($responseEvent);
         if (!$responseEvent->isHandled()) {

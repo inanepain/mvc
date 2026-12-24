@@ -8,6 +8,8 @@ use Inane\Http\Response;
 
 /**
  * Response lifecycle event.
+ *
+ * @version $Version$
  */
 final class ResponseEvent extends MvcEvent {
     /**

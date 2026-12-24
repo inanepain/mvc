@@ -20,16 +20,30 @@ use function getcwd;
 
 /**
  * Core of an MVC application: configuration, services and bootstrapping.
+ *
+ * @version $Version$
  */
 abstract class AbstractApplication {
+    /**
+     * Manager holding the application configuration.
+     */
     protected ConfigManager $configManager;
 
+    /**
+     * The application configuration.
+     */
     public Config|OptionsInterface $config {
         get => $this->configManager->getConfig();
     }
 
+    /**
+     * Container of the application services.
+     */
     protected(set) ServiceManager $serviceManager;
 
+    /**
+     * A working directory the application started in.
+     */
     protected Path $base;
 
     /**
@@ -40,6 +54,7 @@ abstract class AbstractApplication {
      * @throws Throwable If bootstrapping fails.
      */
     protected function __construct(ConfigInterface $config) {
+        // Share the configuration through the global config manager.
         $this->configManager = ConfigManager::instance()->setConfig($config);
 
         $this->bootstrap();
@@ -57,6 +72,7 @@ abstract class AbstractApplication {
 
         $this->configureDumper();
 
+        // Services first, so the hooks below can use them.
         $this->serviceManager = ServiceManager::createServiceManager($this->config);
         $this->bootstrapObject($this->serviceManager);
         $this->configureServices();
@@ -77,6 +93,7 @@ abstract class AbstractApplication {
     protected function bootstrapObject(object $object): void {
         if ($object instanceof ConfigAwareInterface) $object->setConfig($this->config);
 
+        // Objects marked with the attribute get their own config section.
         $reflection = new ReflectionObject($object);
         foreach ($reflection->getAttributes(ConfigAwareAttribute::class) as $_) {
             $this->configManager->setConfigFor($object);
@@ -127,7 +144,7 @@ abstract class AbstractApplication {
     /**
      * Runs the application.
      *
-     * @return mixed
+     * @return mixed The result of the run.
      *
      * @throws Throwable If the run fails.
      */

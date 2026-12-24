@@ -1,0 +1,11 @@
+= 0.2.0 (2026 Dec 24)
+:revnumber: 0.2.0
+:revdate: 2026-12-24
+
+* *new*: optional route access control in `AbstractWeb` using `inanepain/acl`.
+* *new*: configurable home route (`router.home`) and error action (`router.onError`) in `AbstractWeb`.
+* *new*: `ErrorAction` enum: `refresh` (default) keeps the error status and returns to the home route after 5 seconds, `redirect` sends a `303 See Other`.
+* *new*: `isRouteAllowed()` and `homeUrl()` in `AbstractWeb`, with `configureAcl()`, `aclRole()` and `denyAccess()` to override.
+* *update*: forbidden routes are answered with `403 Forbidden`, including routes supplied by a routing listener.
+* *update*: documented home and error routes and access control.
+* *update*: requires PHP 8.6.
