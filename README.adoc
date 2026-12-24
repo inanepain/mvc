@@ -5,8 +5,8 @@
 :description: MVC building blocks: controller, events and base web and console applications.
 :keywords: mvc, controller, events, application
 :homepage: https://github.com/inanepain/mvc
-:revnumber: 0.1.0
-:revdate: 2026-12-05
+:revnumber: 0.2.0
+:revdate: 2026-12-24
 :copyright: Unlicense
 :experimental:
 :hide-uri-scheme:
