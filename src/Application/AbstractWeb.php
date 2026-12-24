@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Inane\Mvc\Application;
 
+use Inane\Acl\Acl;
 use Inane\Event\EventDispatcher;
 use Inane\Event\Provider\PrioritisedListenerProvider;
 use Inane\Http\Client as HttpClient;
@@ -32,6 +33,8 @@ use function is_null;
 
 /**
  * Core of an MVC web application: events, routing, rendering and responding.
+ *
+ * @version $Version$
  */
 abstract class AbstractWeb extends AbstractApplication {
     /**
@@ -83,6 +86,16 @@ abstract class AbstractWeb extends AbstractApplication {
     protected const int CORE_EVENT_PRIORITY = -100;
 
     /**
+     * Access control list tested during routing, routes are open without one.
+     */
+    protected ?Acl $acl = null;
+
+    /**
+     * Privilege a role needs on a route resource.
+     */
+    protected const string ACL_PRIVILEGE = 'access';
+
+    /**
      * @inheritDoc
      */
     protected function bootstrap(): void {
@@ -94,6 +107,49 @@ abstract class AbstractWeb extends AbstractApplication {
         // Controllers resolve their request state through this service.
         $this->serviceManager->register(RequestContext::class, fn(): RequestContext => new WebContext($this));
         $this->configureEvents();
+        $this->configureAcl();
+    }
+
+    /**
+     * Hook: create the access control list.
+     *
+     * @return void
+     *
+     * @throws Throwable If the access control list cannot be created.
+     */
+    protected function configureAcl(): void {
+    }
+
+    /**
+     * Hook: role of the current user.
+     *
+     * @return string
+     *
+     * @throws Throwable If the role cannot be determined.
+     */
+    protected function aclRole(): string {
+        return 'guest';
+    }
+
+    /**
+     * Tests if the current user may access a route.
+     *
+     * Resources are route names. With an access control list, unknown routes and roles are denied.
+     *
+     * @param string $route Route name.
+     *
+     * @return bool
+     *
+     * @throws Throwable If the role cannot be determined or the privilege is unknown.
+     */
+    public function isRouteAllowed(string $route): bool {
+        if ($this->acl === null) return true;
+
+        $role = $this->aclRole();
+
+        return $this->acl->hasRole($role)
+            && $this->acl->hasResource($route)
+            && $this->acl->isAllowed($role, $route, static::ACL_PRIVILEGE);
     }
 
     /**
@@ -195,6 +251,24 @@ abstract class AbstractWeb extends AbstractApplication {
     }
 
     /**
+     * Sends a 403 response that refreshes to the home page after a short delay.
+     *
+     * @return never
+     *
+     * @throws Throwable If the home URL cannot be generated or sending fails.
+     */
+    protected function denyAccess(): never {
+        // A new response, the request's one ignores headers once created.
+        $status = HttpStatus::Forbidden;
+        $response = new Response($status->message(), $status, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Refresh'      => ['5; url=' . $this->router->url('home')],
+        ])->setRequest($this->request);
+
+        $this->httpClient->send($response);
+    }
+
+    /**
      * Generates the view content.
      *
      * @return void
@@ -245,25 +319,24 @@ abstract class AbstractWeb extends AbstractApplication {
     }
 
     /**
-     * Uses a listener-supplied route to match or performs routing.
+     * Uses a listener-supplied route or performs routing, then tests access to it.
      *
      * @param RoutingEvent $event Current routing stage.
      *
      * @return void
      *
      * @throws InvalidRouteException If no route matches the request.
+     * @throws Throwable If the access test fails.
      */
     protected function handleRoutingEvent(RoutingEvent $event): void {
         $this->request = $event->request;
         // A listener may already have supplied the route.
-        if ($event->routeMatch !== null) {
-            $this->routeMatch = $event->routeMatch;
+        if ($event->routeMatch !== null) $this->routeMatch = $event->routeMatch;
+        else $this->routing();
 
-            return;
-        }
+        if (!$this->isRouteAllowed($this->routeMatch->route->getName())) $this->denyAccess();
 
         // Pass the matched route on to later listeners.
-        $this->routing();
         $event->setRouteMatch($this->routeMatch);
     }
 

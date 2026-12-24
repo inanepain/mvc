@@ -10,14 +10,16 @@ use Inane\Http\Request;
 use Inane\Http\Response;
 use Inane\Routing\RouteMatch;
 use Inane\ServiceManager\ServiceManager;
-use Inane\View\ViewManager;
 use Inane\View\Model\ViewModelInterface;
+use Inane\View\ViewManager;
 use Throwable;
 
 /**
  * Base class for application controllers.
  *
  * Exposes the route match, request, response, service manager and view helpers.
+ *
+ * @version $Version$
  */
 #[ConfigAwareAttribute(false)]
 abstract class AbstractController {

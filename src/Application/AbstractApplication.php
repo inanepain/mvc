@@ -20,6 +20,8 @@ use function getcwd;
 
 /**
  * Core of an MVC application: configuration, services and bootstrapping.
+ * 
+ * @version $Version$
  */
 abstract class AbstractApplication {
     /**

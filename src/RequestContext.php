@@ -11,6 +11,8 @@ use Inane\View\ViewManager;
 
 /**
  * Per-request state a controller reads from the running application.
+ *
+ * @version $Version$
  */
 interface RequestContext {
     /**

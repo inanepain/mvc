@@ -10,6 +10,8 @@ use Inane\Routing\RouteMatch;
 
 /**
  * Rendering lifecycle event.
+ *
+ * @version $Version$
  */
 final class RenderingEvent extends MvcEvent {
     /**

@@ -6,6 +6,8 @@ namespace Inane\Mvc\Event;
 
 /**
  * Lifecycle phases of an MVC request.
+ *
+ * @version $Version$
  */
 enum Phase: string {
     /**

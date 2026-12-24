@@ -12,6 +12,8 @@ use Inane\View\ViewManager;
 
 /**
  * Exposes a web application's per-request state to controllers.
+ *
+ * @version $Version$
  */
 final class WebContext implements RequestContext {
     /**

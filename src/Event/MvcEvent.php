@@ -8,6 +8,8 @@ use Inane\Event\StoppableEvent;
 
 /**
  * Base class for MVC lifecycle events.
+ *
+ * @version $Version$
  */
 abstract class MvcEvent extends StoppableEvent {
     /**

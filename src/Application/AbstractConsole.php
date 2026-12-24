@@ -13,6 +13,8 @@ use Throwable;
 
 /**
  * Core of an MVC console application: console router and command discovery.
+ *
+ * @version $Version$
  */
 abstract class AbstractConsole extends AbstractApplication {
     /**

@@ -9,6 +9,8 @@ use Inane\Routing\RouteMatch;
 
 /**
  * Routing lifecycle event.
+ *
+ * @version $Version$
  */
 final class RoutingEvent extends MvcEvent {
     /**

@@ -1,0 +1,5 @@
+= 0.2.0 (2026 Dec 24)
+:revnumber: 0.2.0
+:revdate: 2026-12-24
+
+* *new*: optional route access control in `AbstractWeb` using `inanepain/acl`.
