@@ -6,17 +6,17 @@
 `WebContext`:: `RequestContext` implementation backed by an `AbstractWeb`.
 `RequestContext`:: Interface giving controllers access to the request state.
 
-The web application creates its view manager with `new ViewManager(new PhpRenderer($config->view->path))`, so `view.path` must be set. An array becomes an `HtmlModel` without a template, which cannot be rendered until one is set. Override `renderModel()` to supply it, for example from `$this->routeMatch->template` (see <<topic-usage>>). The same method can wrap the output in a layout; set the template first, as in that example.
+The web application creates its view manager with `new ViewManager(new PhpRenderer($config->view->path))`, so `view.path` must be set. A model without a template, including a returned array, uses the route's, e.g. `Home/home`. The response takes the model's status and headers, and the view's content type. Override `renderModel()` to wrap the output in a layout.
 
 [source,php]
 ----
 protected function renderModel(ViewModelInterface $model): Response {
-    $content = $this->viewManager->render($model);
+    $response = parent::renderModel($model);
 
     if ($model instanceof HtmlModel && $model->useLayout)
-        $content = $this->viewManager->render(new HtmlModel(['content' => $content], ['template' => 'layout']));
+        $response->setBody($this->viewManager->render(new HtmlModel(['content' => (string)$response], ['template' => 'layout'])));
 
-    return $this->request->getResponse($content);
+    return $response;
 }
 ----
 
@@ -31,7 +31,7 @@ protected function renderModel(ViewModelInterface $model): Response {
 
 `view.path`:: Directory of the templates.
 `router`:: Route discovery and the error settings described below.
-`dumper`:: `enabled` turns the dumper on. `bufferOutput` is only read by `AbstractConsole`, which never buffers on the command line; web applications keep the dumper's default.
+`dumper`:: `enabled` turns the dumper on. `bufferOutput` controls output buffering in web applications; unset, the dumper buffers. A console application never buffers on the command line.
 `components`:: Per class settings. A console application requires an entry for `Inane\Console\Router\ConsoleRouter`.
 `services`:: Service factories registered with the service manager.
 

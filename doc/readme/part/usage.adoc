@@ -14,12 +14,6 @@ class Web extends AbstractWeb {
     protected function configureServices(): void {
         // Services are available here, through $this->serviceManager.
     }
-
-    protected function renderModel(ViewModelInterface $model): Response {
-        // Models without a template, including returned arrays, use the route's, e.g. `Home/home`.
-        if ($model instanceof HtmlModel && $model->template === '') $model->setOption('template', $this->routeMatch->template);
-        return parent::renderModel($model);
-    }
 }
 ----
 

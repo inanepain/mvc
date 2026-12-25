@@ -3,5 +3,9 @@
 :revdate: 2026-xx-xx
 :revremark: -dev
 
+* fix: Returned arrays and models without a template use the route's template.
+* fix: A returned model's status, headers and content type reach the response.
+* fix: A `ConfigAwareInterface` object with `ConfigAwareAttribute` gets its own config section.
+* fix: Web applications honour `dumper.bufferOutput`.
 * *new*: tests for the web event pipeline, `WebContext`, configuration of objects and the dumper, and the rendering, response and routing events.
 * *update*: corrected the events, applications and controller documentation, including where listeners can be registered and which controller return values are accepted.

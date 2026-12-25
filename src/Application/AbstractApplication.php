@@ -91,13 +91,11 @@ abstract class AbstractApplication {
      * @throws Throwable If configuration lookup or injection fails.
      */
     protected function bootstrapObject(object $object): void {
-        if ($object instanceof ConfigAwareInterface) $object->setConfig($this->config);
-
-        // Objects marked with the attribute get their own config section.
+        // Objects marked with the attribute get the section it names. Their configuration
+        // locks once set, so they must not be given the global one first.
         $reflection = new ReflectionObject($object);
-        foreach ($reflection->getAttributes(ConfigAwareAttribute::class) as $_) {
-            $this->configManager->setConfigFor($object);
-        }
+        if ($reflection->getAttributes(ConfigAwareAttribute::class) !== []) $this->configManager->setConfigFor($object);
+        elseif ($object instanceof ConfigAwareInterface) $object->setConfig($this->config);
     }
 
     /**

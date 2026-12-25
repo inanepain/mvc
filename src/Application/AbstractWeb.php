@@ -121,6 +121,19 @@ abstract class AbstractWeb extends AbstractApplication {
     }
 
     /**
+     * Adds output buffering to the dumper's configuration.
+     *
+     * @return void
+     */
+    protected function configureDumper(): void {
+        parent::configureDumper();
+
+        // Left unset, the dumper buffers everywhere but on the command line.
+        $buffer = $this->config?->dumper?->bufferOutput;
+        if ($buffer !== null) Dumper::$bufferOutput = (bool)$buffer;
+    }
+
+    /**
      * Hook: create the access control list.
      *
      * @return void
@@ -370,7 +383,23 @@ abstract class AbstractWeb extends AbstractApplication {
      * @throws Throwable If rendering fails.
      */
     protected function renderModel(ViewModelInterface $model): Response {
-        return $this->request->getResponse($this->viewManager->render($model));
+        // Models without a template use the one belonging to the route.
+        if ($model instanceof HtmlModel && $model->template === '' && $this->routeMatch !== null) {
+            $model = clone $model;
+            $model->setOption('template', $this->routeMatch->template);
+        }
+
+        $view = $this->viewManager->createView($model);
+        // The request's response keeps anything the controller has set on it.
+        $response = $this->response;
+        $type = $response->getHeaderLine('Content-Type');
+        // Replace the type assumed from the Accept header, not one set by the controller.
+        if ($type === '' || $type === $this->request->getAccept()) $response->addHeader('Content-Type', $view->contentType());
+
+        foreach($model->headers as $name => $value) $response->addHeader($name, $value);
+        if ($model->status !== HttpStatus::Ok->value) $response->setStatus($model->status);
+
+        return $response->setBody($view->render());
     }
 
     /**

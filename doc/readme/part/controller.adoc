@@ -9,10 +9,10 @@ Base class for controllers. It reads per-request state (route match, request, re
 
 A web controller method returns one of:
 
-* an `array`, converted to an `HtmlModel` (see the note below), rendered and sent;
+* an `array`, converted to an `HtmlModel`, rendered and sent;
 * a `ViewModelInterface`, rendered and sent;
 * a `Response`, sent as it is, bypassing rendering.
 
 Any other return value raises a `RuntimeException`.
 
-NOTE: An array becomes an `HtmlModel` without a template, which cannot be rendered until one is set. Override `renderModel()` to supply it, for example from `$this->routeMatch->template`, see <<topic-usage>>.
+A model without a template, including a returned array, uses the route's, e.g. `Home/home`. The response takes the model's status and headers, and the view's content type.
