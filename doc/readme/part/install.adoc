@@ -4,3 +4,5 @@
 ----
 composer require {pkg-id}
 ----
+
+Requires PHP 8.6 or later.

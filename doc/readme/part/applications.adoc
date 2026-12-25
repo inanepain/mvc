@@ -6,12 +6,17 @@
 `WebContext`:: `RequestContext` implementation backed by an `AbstractWeb`.
 `RequestContext`:: Interface giving controllers access to the request state.
 
-The web application creates its view manager with `new ViewManager(new PhpRenderer($config->view->path))`, so `view.path` must be set. Override `renderModel()` to wrap the rendered output, for example in a layout.
+The web application creates its view manager with `new ViewManager(new PhpRenderer($config->view->path))`, so `view.path` must be set. An array becomes an `HtmlModel` without a template, which cannot be rendered until one is set. Override `renderModel()` to supply it, for example from `$this->routeMatch->template` (see <<topic-usage>>). The same method can wrap the output in a layout; set the template first, as in that example.
 
 [source,php]
 ----
 protected function renderModel(ViewModelInterface $model): Response {
-    return $this->request->getResponse($this->viewManager->render($model));
+    $content = $this->viewManager->render($model);
+
+    if ($model instanceof HtmlModel && $model->useLayout)
+        $content = $this->viewManager->render(new HtmlModel(['content' => $content], ['template' => 'layout']));
+
+    return $this->request->getResponse($content);
 }
 ----
 
@@ -26,8 +31,19 @@ protected function renderModel(ViewModelInterface $model): Response {
 
 `view.path`:: Directory of the templates.
 `router`:: Route discovery and the error settings described below.
-`dumper`:: Enables the dumper, and whether it buffers output on the web. It is never buffered on the command line.
+`dumper`:: `enabled` turns the dumper on. `bufferOutput` is only read by `AbstractConsole`, which never buffers on the command line; web applications keep the dumper's default.
+`components`:: Per class settings. A console application requires an entry for `Inane\Console\Router\ConsoleRouter`.
 `services`:: Service factories registered with the service manager.
+
+.Console configuration
+[source,php]
+----
+'components' => [
+    \Inane\Console\Router\ConsoleRouter::class => [
+        'commands' => ['glob' => 'src/*/*Commands.php'],
+    ],
+],
+----
 
 [#topic-home-and-error-route]
 == Home and error route
