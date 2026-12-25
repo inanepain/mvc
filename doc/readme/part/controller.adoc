@@ -1,7 +1,16 @@
 = AbstractController
 
-Base class for controllers. It reads per-request state (route match, request, response, service manager and view manager) through a `RequestContext`, and calls `initialise()` from the constructor.
+Base class for controllers. It reads per-request state (route match, request, response and service manager) from the `RequestContext` registered by the web application, and calls `initialise()` from the constructor.
 
-* `viewManager()` returns the `Inane\View\ViewManager`.
-* `render()` renders a view model.
-* `RequestAwareAttribute` marks a controller as request aware.
+* `initialise()` is the hook for setup, called once per request.
+* `viewManager()` returns the `Inane\View\ViewManager` of the application.
+* `render()` renders a view model to a string.
+* `RequestAwareAttribute` marks a class as aware of the current request.
+
+A web controller method returns one of:
+
+* an `array`, converted to an `HtmlModel`, rendered and sent;
+* a `ViewModelInterface`, rendered and sent;
+* a `Response`, sent as it is, bypassing rendering.
+
+Any other return value raises a `RuntimeException`.

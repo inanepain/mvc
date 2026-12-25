@@ -1,10 +1,37 @@
 = Events
 
-All events extend `MvcEvent`, which extends `Inane\Event\StoppableEvent`, and carry readonly payloads. They are dispatched through `Inane\Event\EventDispatcher`.
+Every web lifecycle event extends `MvcEvent`, which extends `Inane\Event\StoppableEvent`. Events are dispatched through `Inane\Event\EventDispatcher` in this order:
 
-* `RoutingEvent`
-* `RequestProcessingEvent`
-* `RenderingEvent`
-* `ResponseEvent`
+[cols="1,2,2",options="header"]
+|===
+| Event | Payload | Set by the core handler
+| `RequestProcessingEvent` | `request`, `setRequest()` | none
+| `RoutingEvent` | `request`, `routeMatch`, `setRouteMatch()` | matches the request, or uses the supplied route; checks access
+| `RenderingEvent` | `request`, `routeMatch`, `response`, `setResponse()` | runs the controller and renders the result
+| `ResponseEvent` | `response`, `markHandled()`, `isHandled()` | sends the response
+|===
 
-The `Phase` enum names the lifecycle phases.
+The `Phase` enum names the phases: `RequestProcessing`, `Routing`, `Rendering` and `Response`. Each event returns its phase from `phase()`.
+
+== Listeners
+
+`addEventListener(string $event, callable $listener, int $priority = 100)` registers a listener. Higher priorities run first.
+
+* Priorities above `-100` run before the built-in handler, and can supply the route or response.
+* The built-in handlers run at priority `-100`.
+* Priorities below `-100` run after the built-in handler. For `ResponseEvent` that handler sends the response and ends the request, so they are not reached.
+
+`addEventListenerObject()` registers the methods of an object marked with `Inane\Event\Attribute\Listener`.
+
+[source,php]
+----
+$web->addEventListener(RenderingEvent::class, function (RenderingEvent $event): void {
+    if ($event->routeMatch->uri === '/ping') {
+        $event->setResponse(new Response('pong'));
+    }
+}, 200);
+----
+
+NOTE: Listeners are registered once the application exists. They cannot be added from `configureServices()`, `configureSession()` or `configureRouter()`, which run before the event dispatcher is created.
+
+IMPORTANT: If a listener stops propagation before a built-in handler runs, that handler is skipped. The application then throws a `RuntimeException` when no route, response or handled response is left.

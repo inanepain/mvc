@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Inane\Mvc\Tests\Application;
 
 use Inane\Config\Config;
+use Inane\Config\ConfigAware\ConfigAwareInterface;
+use Inane\Config\ConfigAware\ConfigAwareTrait;
+use Inane\Config\ConfigInterface;
+use Inane\Config\ConfigManager;
+use Inane\Dumper\Dumper;
 use Inane\Http\Request;
 use Inane\Mvc\Application\AbstractApplication;
 use Inane\Mvc\Application\AbstractConsole;
@@ -92,5 +97,97 @@ final class AbstractApplicationTest extends TestCase {
         $this->assertSame(-100, $web->getConstant('CORE_EVENT_PRIORITY'));
         $this->assertSame(Request::class, new \ReflectionProperty(AbstractWeb::class, 'request')->getType()->getName());
         $this->assertNotNull(new RoutingEvent(new Request()));
+    }
+
+    /**
+     * Objects implementing ConfigAwareInterface receive the application configuration.
+     *
+     * @return void
+     * @throws Throwable
+     */
+    public function testBootstrapObjectAppliesConfig(): void {
+        $aware = new class() implements ConfigAwareInterface {
+            use ConfigAwareTrait;
+
+            /**
+             * @return mixed The configured value.
+             */
+            public function value(): mixed {
+                return $this->config->value;
+            }
+        };
+        $app = new class(new Config(['value' => 'configured'])) extends AbstractApplication {
+            /**
+             * @param ConfigInterface $config Application configuration.
+             */
+            public function __construct(ConfigInterface $config) {
+                $this->configManager = ConfigManager::instance()->setConfig($config);
+            }
+
+            /**
+             * Exposes the protected method under test.
+             *
+             * @param object $object Object to initialise.
+             *
+             * @return void
+             * @throws Throwable
+             */
+            public function boot(object $object): void {
+                $this->bootstrapObject($object);
+            }
+
+            /**
+             * @inheritDoc
+             */
+            public function run(): mixed {
+                return null;
+            }
+        };
+
+        $app->boot($aware);
+        $this->assertSame('configured', $aware->value());
+    }
+
+    /**
+     * The dumper follows the application configuration.
+     *
+     * @return void
+     * @throws Throwable
+     */
+    public function testConfigureDumperFollowsConfig(): void {
+        $previous = Dumper::$enabled;
+        try {
+            $app = new class(new Config(['dumper' => ['enabled' => false]])) extends AbstractApplication {
+                /**
+                 * @param ConfigInterface $config Application configuration.
+                 */
+                public function __construct(ConfigInterface $config) {
+                    $this->configManager = ConfigManager::instance()->setConfig($config);
+                }
+
+                /**
+                 * Exposes the protected method under test.
+                 *
+                 * @return void
+                 * @throws Throwable
+                 */
+                public function dumper(): void {
+                    $this->configureDumper();
+                }
+
+                /**
+                 * @inheritDoc
+                 */
+                public function run(): mixed {
+                    return null;
+                }
+            };
+
+            Dumper::$enabled = true;
+            $app->dumper();
+            $this->assertFalse(Dumper::$enabled);
+        } finally {
+            Dumper::$enabled = $previous;
+        }
     }
 }

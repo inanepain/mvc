@@ -10,9 +10,11 @@ use Inane\Http\Request;
 use Inane\Http\Response;
 use Inane\Mvc\Event\MvcEvent;
 use Inane\Mvc\Event\Phase;
+use Inane\Mvc\Event\RenderingEvent;
 use Inane\Mvc\Event\RequestProcessingEvent;
 use Inane\Mvc\Event\ResponseEvent;
 use Inane\Mvc\Event\RoutingEvent;
+use Inane\Routing\RouteMatch;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,5 +78,41 @@ final class EventsTest extends TestCase {
         $event = new ResponseEvent(new Response());
         $event->stopPropagation();
         $this->assertTrue($event->isPropagationStopped());
+    }
+
+    /**
+     * Rendering and response events report their phases.
+     *
+     * @return void
+     */
+    public function testRenderingAndResponsePhases(): void {
+        $request = new Request();
+        $this->assertSame(Phase::Rendering, new RenderingEvent($request, new RouteMatch([]))->phase());
+        $this->assertSame(Phase::Response, new ResponseEvent(new Response())->phase());
+    }
+
+    /**
+     * A routing listener can set the matched route.
+     *
+     * @return void
+     */
+    public function testRouteMatchCanBeSet(): void {
+        $event = new RoutingEvent(new Request());
+        $match = new RouteMatch([]);
+        $event->setRouteMatch($match);
+        $this->assertSame($match, $event->routeMatch);
+    }
+
+    /**
+     * A rendering listener can set the response.
+     *
+     * @return void
+     */
+    public function testResponseCanBeSet(): void {
+        $event = new RenderingEvent(new Request(), new RouteMatch([]));
+        $this->assertNull($event->response);
+        $response = new Response();
+        $event->setResponse($response);
+        $this->assertSame($response, $event->response);
     }
 }

@@ -12,7 +12,26 @@ class Web extends AbstractWeb {
     }
 
     protected function configureServices(): void {
-        AbstractTable::$db = $this->serviceManager->get(Adapter::class);
+        // Services are available here, through $this->serviceManager.
     }
 }
+----
+
+A controller extends `AbstractController`, and its methods end in `Task` to be routed as in the tests of this library:
+
+[source,php]
+----
+final class HomeController extends AbstractController {
+    #[Route(path: '/', name: 'home')]
+    public function homeTask(): array {
+        return ['title' => 'Home'];
+    }
+}
+----
+
+Then run the application from the entry point:
+
+[source,php]
+----
+Web::instance()->run();
 ----

@@ -15,7 +15,17 @@
 
 == History
 
-// include::./release/0.0.0.adoc[leveloffset=+2]
+:leveloffset: +2
+
+= 0.3.0 (2026 Xxx xx)
+:revnumber: 0.3.0
+:revdate: 2026-xx-xx
+:revremark: -dev
+
+* *new*: tests for the web event pipeline, `WebContext`, configuration of objects and the dumper, and the rendering, response and routing events.
+* *update*: corrected the events, applications and controller documentation, including where listeners can be registered and which controller return values are accepted.
+
+:leveloffset!:
 :leveloffset: +2
 
 = 0.2.0 (2026 Dec 24)
