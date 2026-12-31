@@ -28,6 +28,7 @@
 * fix: Web applications honour `dumper.bufferOutput`.
 * *new*: tests for the web event pipeline, `WebContext`, configuration of objects and the dumper, and the rendering, response and routing events.
 * *update*: corrected the events, applications and controller documentation, including where listeners can be registered and which controller return values are accepted.
+* *update*: package icon.
 
 :leveloffset!:
 :leveloffset: +2
